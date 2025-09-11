@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/portfolio_provider.dart';
+import 'providers/theme_provider.dart';
 import 'screens/home_screen.dart';
-import 'services/real_stock_service.dart';
+import 'screens/portfolio_screen.dart';
+import 'screens/learn_screen.dart';
+import 'screens/news_screen.dart';
 import 'screens/predictions_screen.dart';
 import 'screens/market_simulator_screen.dart';
 import 'screens/real_money_screen.dart';
-import 'screens/news_screen.dart';
-import 'screens/learn_screen.dart';
-import 'screens/portfolio_screen.dart';
+import 'services/real_stock_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,35 +17,29 @@ void main() async {
   // Initialize real-time stock service
   await RealStockService.initialize();
   
-  runApp(const MarketAIApp());
+  runApp(const MyApp());
 }
 
-class MarketAIApp extends StatelessWidget {
-  const MarketAIApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => PortfolioProvider()),
+        ChangeNotifierProvider(create: (context) => PortfolioProvider()),
+        ChangeNotifierProvider(create: (context) => ThemeProvider()),
       ],
-      child: MaterialApp(
-        title: 'MarketAI',
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF1976D2),
-            brightness: Brightness.light,
-          ),
-          useMaterial3: true,
-        ),
-        darkTheme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF1976D2),
-            brightness: Brightness.dark,
-          ),
-          useMaterial3: true,
-        ),
-        home: const MainNavigationScreen(),
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, child) {
+          return MaterialApp(
+            title: 'MarketAI',
+            theme: ThemeProvider.lightTheme,
+            darkTheme: ThemeProvider.darkTheme,
+            themeMode: themeProvider.themeMode,
+            home: const MainNavigationScreen(),
+          );
+        },
       ),
     );
   }

@@ -5,9 +5,15 @@ import '../models/stock_data.dart';
 class YahooFinanceService {
   static const String _baseUrl = 'https://query1.finance.yahoo.com/v8/finance/chart';
   
-  // Core tickers for MVP
+  // Core tickers for MVP - Top 5 most popular for performance
   static const List<String> coreTickers = [
-    'AAPL', 'MSFT', 'AMZN', 'TSLA', 'NVDA', 'SPY'
+    'AAPL', 'MSFT', 'AMZN', 'TSLA', 'NVDA'
+  ];
+
+  // Popular stocks for quick access - Top 10 most popular
+  static const List<String> popularTickers = [
+    'AAPL', 'MSFT', 'AMZN', 'TSLA', 'NVDA', 'GOOGL', 'META', 
+    'NFLX', 'AMD', 'SPY'
   ];
 
   static Future<StockData?> getQuote(String symbol) async {
@@ -85,9 +91,17 @@ class YahooFinanceService {
   }
 
   static Future<List<StockData>> getAllCoreQuotes() async {
+    return getQuotesForSymbols(coreTickers);
+  }
+
+  static Future<List<StockData>> getAllPopularQuotes() async {
+    return getQuotesForSymbols(popularTickers);
+  }
+
+  static Future<List<StockData>> getQuotesForSymbols(List<String> symbols) async {
     final List<StockData> quotes = [];
     
-    for (String symbol in coreTickers) {
+    for (String symbol in symbols) {
       final quote = await getQuote(symbol);
       if (quote != null) {
         quotes.add(quote);
@@ -104,18 +118,28 @@ class YahooFinanceService {
     return quotes;
   }
 
+  // Search for stocks by symbol - validates if symbol exists
+  static Future<StockData?> searchStock(String symbol) async {
+    final normalizedSymbol = symbol.toUpperCase().trim();
+    return await getQuote(normalizedSymbol);
+  }
+
   static StockData _getMockData(String symbol) {
-    // Enhanced mock data with realistic price movements
-    final mockPrices = {
+    // Enhanced mock data with realistic price movements for popular stocks
+    final Map<String, Map<String, double>> _mockPrices = {
       'AAPL': {'price': 175.43, 'change': 2.15, 'changePercent': 1.24},
       'MSFT': {'price': 338.11, 'change': -1.23, 'changePercent': -0.36},
       'AMZN': {'price': 127.74, 'change': 0.89, 'changePercent': 0.70},
       'TSLA': {'price': 248.50, 'change': -3.21, 'changePercent': -1.27},
       'NVDA': {'price': 421.13, 'change': 8.45, 'changePercent': 2.05},
       'SPY': {'price': 445.67, 'change': 1.12, 'changePercent': 0.25},
+      'GOOGL': {'price': 138.21, 'change': 1.45, 'changePercent': 1.06},
+      'META': {'price': 298.58, 'change': -2.34, 'changePercent': -0.78},
+      'NFLX': {'price': 445.32, 'change': 5.67, 'changePercent': 1.29},
+      'AMD': {'price': 104.56, 'change': 2.89, 'changePercent': 2.84},
     };
 
-    final mock = mockPrices[symbol] ?? {'price': 100.0, 'change': 0.0, 'changePercent': 0.0};
+    final mock = _mockPrices[symbol] ?? {'price': 100.0, 'change': 0.0, 'changePercent': 0.0};
     
     // Add some randomness to make it feel more realistic
     final random = DateTime.now().millisecond / 1000.0;
@@ -146,6 +170,10 @@ class YahooFinanceService {
       'TSLA': 790000000000.0,  // $790B
       'NVDA': 3100000000000.0, // $3.1T
       'SPY': null, // ETF
+      'GOOGL': 1700000000000.0, // $1.7T
+      'META': 800000000000.0, // $800B
+      'NFLX': 200000000000.0, // $200B
+      'AMD': 240000000000.0, // $240B
     };
     return marketCaps[symbol];
   }
@@ -158,6 +186,10 @@ class YahooFinanceService {
       'TSLA': 'Tesla Inc.',
       'NVDA': 'NVIDIA Corporation',
       'SPY': 'SPDR S&P 500 ETF',
+      'GOOGL': 'Alphabet Inc.',
+      'META': 'Meta Platforms Inc.',
+      'NFLX': 'Netflix Inc.',
+      'AMD': 'Advanced Micro Devices Inc.',
     };
     return companyNames[symbol];
   }
@@ -170,6 +202,10 @@ class YahooFinanceService {
       'TSLA': 'Consumer Discretionary',
       'NVDA': 'Technology',
       'SPY': 'ETF',
+      'GOOGL': 'Technology',
+      'META': 'Technology',
+      'NFLX': 'Communication Services',
+      'AMD': 'Technology',
     };
     return sectors[symbol];
   }

@@ -3,11 +3,18 @@ import 'package:provider/provider.dart';
 import '../providers/portfolio_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/portfolio_summary_card.dart';
+import '../services/yahoo_finance_service.dart';
+import '../models/stock_data.dart';
 import 'stock_detail_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
   // Core 6 tickers for MVP
   static const List<Map<String, String>> coreTickers = [
     {'symbol': 'AAPL', 'name': 'Apple Inc.'},
@@ -17,6 +24,37 @@ class HomeScreen extends StatelessWidget {
     {'symbol': 'NVDA', 'name': 'NVIDIA'},
     {'symbol': 'SPY', 'name': 'S&P 500 ETF'},
   ];
+
+  List<StockData> _stockData = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStockData();
+  }
+
+  Future<void> _loadStockData() async {
+    try {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+
+      final stockData = await YahooFinanceService.getAllCoreQuotes();
+      
+      setState(() {
+        _stockData = stockData;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Failed to load stock data: $e';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +71,11 @@ class HomeScreen extends StatelessWidget {
         ),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         actions: [
+          IconButton(
+            onPressed: _loadStockData,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh Stock Data',
+          ),
           IconButton(
             onPressed: themeProvider.toggleTheme,
             icon: Icon(
@@ -113,12 +156,73 @@ class HomeScreen extends StatelessWidget {
                         color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: _stockData.isNotEmpty 
+                          ? Colors.green.withOpacity(0.1)
+                          : Colors.orange.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _stockData.isNotEmpty 
+                            ? Colors.green.withOpacity(0.3)
+                            : Colors.orange.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _stockData.isNotEmpty ? Icons.wifi : Icons.wifi_off,
+                            size: 16,
+                            color: _stockData.isNotEmpty ? Colors.green : Colors.orange,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _stockData.isNotEmpty ? 'Live Data' : 'Demo Mode',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: _stockData.isNotEmpty ? Colors.green : Colors.orange,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 16),
-                    ...coreTickers.map((ticker) => _buildStaticTickerRow(
-                          context,
-                          ticker['symbol']!,
-                          ticker['name']!,
-                        )),
+                    if (_isLoading)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(20.0),
+                          child: CircularProgressIndicator(),
+                        ),
+                      )
+                    else if (_errorMessage != null)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              _errorMessage!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onErrorContainer,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton(
+                              onPressed: _loadStockData,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      ..._buildStockRows(),
                   ],
                 ),
               ),
@@ -184,6 +288,103 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildStockRows() {
+    return _stockData.map((stock) => _buildStockRow(stock)).toList();
+  }
+
+  Widget _buildStockRow(StockData stock) {
+    final isPositive = stock.change >= 0;
+    final companyName = _getCompanyName(stock.symbol);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+        ),
+      ),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => StockDetailScreen(symbol: stock.symbol),
+            ),
+          );
+        },
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    stock.symbol,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  Text(
+                    companyName,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '\$${stock.price.toStringAsFixed(2)}',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isPositive ? Icons.trending_up : Icons.trending_down,
+                      size: 16,
+                      color: isPositive ? Colors.green : Colors.red,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${isPositive ? '+' : ''}\$${stock.change.toStringAsFixed(2)} (${stock.changePercent.toStringAsFixed(2)}%)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isPositive ? Colors.green : Colors.red,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _getCompanyName(String symbol) {
+    final company = coreTickers.firstWhere(
+      (ticker) => ticker['symbol'] == symbol,
+      orElse: () => {'name': symbol},
+    );
+    return company['name']!;
   }
 
   Widget _buildStaticTickerRow(BuildContext context, String symbol, String name) {

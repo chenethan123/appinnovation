@@ -285,7 +285,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
                 final portfolio = Provider.of<PortfolioProvider>(context, listen: false);
                 portfolio.buyStock(
                   _currentData!.symbol,
-                  _currentData!.name,
+                  _currentData!.name ?? 'Unknown',
                   quantity,
                   _currentData!.price,
                 );
@@ -336,7 +336,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
               ),
             ),
             Text(
-              widget.companyName ?? _currentData!.name,
+              widget.companyName ?? _currentData!.name ?? 'Unknown',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -645,7 +645,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
     }
 
     // Add sector-specific factors
-    switch (_currentData!.sector.toLowerCase()) {
+    switch (_currentData!.sector?.toLowerCase() ?? 'unknown') {
       case 'technology':
         factors.add('Tech sector influenced by AI trends and innovation cycles');
         break;
@@ -747,9 +747,9 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
             ),
             const SizedBox(height: 16),
             _buildDetailRow('Symbol', widget.symbol),
-            _buildDetailRow('Sector', _currentData!.sector.isEmpty ? 'N/A' : _currentData!.sector),
+            _buildDetailRow('Sector', (_currentData!.sector?.isEmpty ?? true) ? 'N/A' : _currentData!.sector!),
             _buildDetailRow('Volume', _formatVolume(_currentData!.volume)),
-            _buildDetailRow('Market Cap', _formatMarketCap(_currentData!.marketCap)),
+            _buildDetailRow('Market Cap', _formatMarketCap(_currentData!.marketCap ?? 0)),
           ],
         ),
       ),

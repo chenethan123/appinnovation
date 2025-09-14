@@ -1,7 +1,7 @@
 class ApiConfig {
   // Alpha Vantage API - Free tier: 5 calls/minute, 500/day
   // Get your free API key at: https://www.alphavantage.co/support/#api-key
-  static const String alphaVantageApiKey = 'YOUR_ALPHA_VANTAGE_API_KEY_HERE';
+  static const String alphaVantageApiKey = 'demo'; // Replace with your real API key
   static const String alphaVantageBaseUrl = 'https://www.alphavantage.co/query';
   
   // News API Configuration  

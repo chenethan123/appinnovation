@@ -32,6 +32,7 @@ class RealStockService {
         volume: realtimeData.volume,
         marketCap: realtimeData.marketCap,
         sector: realtimeData.sector,
+        timestamp: DateTime.now(),
       )
     );
   }
@@ -50,6 +51,7 @@ class RealStockService {
       volume: realtimeData.volume,
       marketCap: realtimeData.marketCap,
       sector: realtimeData.sector,
+      timestamp: DateTime.now(),
     );
   }
 
@@ -84,7 +86,8 @@ class RealStockService {
               changePercent: 0.0,
               volume: 0,
               marketCap: 0.0,
-              sector: match['4. type'] ?? '',
+              sector: match['3. type'] ?? '',
+              timestamp: DateTime.now(),
             ));
           }
           return stocks.take(20).toList();
@@ -119,10 +122,11 @@ class RealStockService {
             name: symbol, // API doesn't return company name in quote
             price: double.tryParse(quote['05. price'] ?? '0') ?? 0.0,
             change: double.tryParse(quote['09. change'] ?? '0') ?? 0.0,
-            changePercent: double.tryParse(quote['10. change percent']?.replaceAll('%', '') ?? '0') ?? 0.0,
+            changePercent: _parseChangePercent(quote['10. change percent'] ?? '0%'),
             volume: int.tryParse(quote['06. volume'] ?? '0') ?? 0,
             marketCap: 0.0, // Not provided in this endpoint
-            sector: '',
+            sector: '', // Not available in quote API
+            timestamp: DateTime.now(),
           );
         }
       }
@@ -172,33 +176,27 @@ class RealStockService {
 
   // Enhanced mock data for when API is unavailable or rate limited
   static List<StockData> _getMockSearchResults(String query) {
-    final allStocks = [
-      StockData(symbol: 'AAPL', name: 'Apple Inc.', price: 189.50, change: 2.30, changePercent: 1.23, volume: 45000000, marketCap: 2950000000000, sector: 'Technology'),
-      StockData(symbol: 'MSFT', name: 'Microsoft Corporation', price: 415.20, change: -1.80, changePercent: -0.43, volume: 22000000, marketCap: 3080000000000, sector: 'Technology'),
-      StockData(symbol: 'GOOGL', name: 'Alphabet Inc.', price: 138.40, change: 0.90, changePercent: 0.65, volume: 28000000, marketCap: 1750000000000, sector: 'Technology'),
-      StockData(symbol: 'AMZN', name: 'Amazon.com Inc.', price: 145.80, change: 3.20, changePercent: 2.24, volume: 35000000, marketCap: 1510000000000, sector: 'Consumer Discretionary'),
-      StockData(symbol: 'TSLA', name: 'Tesla Inc.', price: 248.50, change: -5.60, changePercent: -2.20, volume: 78000000, marketCap: 790000000000, sector: 'Automotive'),
-      StockData(symbol: 'NVDA', name: 'NVIDIA Corporation', price: 125.30, change: 4.70, changePercent: 3.90, volume: 42000000, marketCap: 3100000000000, sector: 'Technology'),
-      StockData(symbol: 'META', name: 'Meta Platforms Inc.', price: 512.80, change: 8.90, changePercent: 1.77, volume: 18000000, marketCap: 1300000000000, sector: 'Technology'),
-      StockData(symbol: 'JPM', name: 'JPMorgan Chase & Co.', price: 198.70, change: 1.20, changePercent: 0.61, volume: 12000000, marketCap: 580000000000, sector: 'Financial Services'),
-      StockData(symbol: 'V', name: 'Visa Inc.', price: 285.40, change: 2.10, changePercent: 0.74, volume: 8000000, marketCap: 600000000000, sector: 'Financial Services'),
-      StockData(symbol: 'JNJ', name: 'Johnson & Johnson', price: 162.30, change: -0.50, changePercent: -0.31, volume: 6000000, marketCap: 420000000000, sector: 'Healthcare'),
-      StockData(symbol: 'WMT', name: 'Walmart Inc.', price: 165.90, change: 0.80, changePercent: 0.48, volume: 9000000, marketCap: 540000000000, sector: 'Consumer Staples'),
-      StockData(symbol: 'PG', name: 'Procter & Gamble Co.', price: 158.20, change: -0.30, changePercent: -0.19, volume: 4000000, marketCap: 370000000000, sector: 'Consumer Staples'),
-      StockData(symbol: 'UNH', name: 'UnitedHealth Group Inc.', price: 578.90, change: 5.40, changePercent: 0.94, volume: 3000000, marketCap: 540000000000, sector: 'Healthcare'),
-      StockData(symbol: 'HD', name: 'Home Depot Inc.', price: 385.60, change: 2.80, changePercent: 0.73, volume: 5000000, marketCap: 390000000000, sector: 'Consumer Discretionary'),
-      StockData(symbol: 'BAC', name: 'Bank of America Corp.', price: 40.50, change: 0.25, changePercent: 0.62, volume: 45000000, marketCap: 320000000000, sector: 'Financial Services'),
-      StockData(symbol: 'XOM', name: 'Exxon Mobil Corporation', price: 118.30, change: 1.90, changePercent: 1.63, volume: 15000000, marketCap: 480000000000, sector: 'Energy'),
-      StockData(symbol: 'CVX', name: 'Chevron Corporation', price: 158.70, change: 2.40, changePercent: 1.53, volume: 8000000, marketCap: 290000000000, sector: 'Energy'),
-      StockData(symbol: 'LLY', name: 'Eli Lilly and Company', price: 798.20, change: 12.50, changePercent: 1.59, volume: 2500000, marketCap: 760000000000, sector: 'Healthcare'),
-      StockData(symbol: 'AVGO', name: 'Broadcom Inc.', price: 1685.40, change: 28.90, changePercent: 1.74, volume: 1800000, marketCap: 780000000000, sector: 'Technology'),
-      StockData(symbol: 'COST', name: 'Costco Wholesale Corporation', price: 895.60, change: 4.30, changePercent: 0.48, volume: 1200000, marketCap: 400000000000, sector: 'Consumer Staples'),
-    ];
-
-    return allStocks
-        .where((stock) => 
-            stock.symbol.toLowerCase().contains(query.toLowerCase()) ||
-            stock.name.toLowerCase().contains(query.toLowerCase()))
+    final now = DateTime.now();
+    return [
+      StockData(symbol: 'AAPL', name: 'Apple Inc.', price: 189.50, change: 2.30, changePercent: 1.23, volume: 75000000, marketCap: 2900000000000, sector: 'Technology', timestamp: now),
+      StockData(symbol: 'MSFT', name: 'Microsoft Corporation', price: 415.20, change: -1.80, changePercent: -0.43, volume: 28000000, marketCap: 3100000000000, sector: 'Technology', timestamp: now),
+      StockData(symbol: 'GOOGL', name: 'Alphabet Inc.', price: 140.30, change: 3.20, changePercent: 2.33, volume: 32000000, marketCap: 1800000000000, sector: 'Technology', timestamp: now),
+      StockData(symbol: 'AMZN', name: 'Amazon.com Inc.', price: 145.80, change: 3.20, changePercent: 2.24, volume: 42000000, marketCap: 1500000000000, sector: 'Consumer Discretionary', timestamp: now),
+      StockData(symbol: 'TSLA', name: 'Tesla Inc.', price: 248.50, change: -5.60, changePercent: -2.20, volume: 95000000, marketCap: 790000000000, sector: 'Consumer Discretionary', timestamp: now),
+      StockData(symbol: 'NVDA', name: 'NVIDIA Corporation', price: 125.30, change: 4.70, changePercent: 3.90, volume: 48000000, marketCap: 3100000000000, sector: 'Technology', timestamp: now),
+      StockData(symbol: 'META', name: 'Meta Platforms Inc.', price: 512.80, change: 8.90, changePercent: 1.77, volume: 18000000, marketCap: 1300000000000, sector: 'Technology', timestamp: now),
+      StockData(symbol: 'BRK.B', name: 'Berkshire Hathaway Inc.', price: 445.60, change: 1.20, changePercent: 0.27, volume: 3500000, marketCap: 960000000000, sector: 'Financial Services', timestamp: now),
+      StockData(symbol: 'UNH', name: 'UnitedHealth Group Inc.', price: 578.90, change: 5.40, changePercent: 0.94, volume: 3000000, marketCap: 540000000000, sector: 'Healthcare', timestamp: now),
+      StockData(symbol: 'HD', name: 'Home Depot Inc.', price: 385.60, change: 2.80, changePercent: 0.73, volume: 5000000, marketCap: 390000000000, sector: 'Consumer Discretionary', timestamp: now),
+      StockData(symbol: 'BAC', name: 'Bank of America Corp.', price: 40.50, change: 0.25, changePercent: 0.62, volume: 45000000, marketCap: 320000000000, sector: 'Financial Services', timestamp: now),
+      StockData(symbol: 'XOM', name: 'Exxon Mobil Corporation', price: 118.30, change: 1.90, changePercent: 1.63, volume: 15000000, marketCap: 480000000000, sector: 'Energy', timestamp: now),
+      StockData(symbol: 'CVX', name: 'Chevron Corporation', price: 158.70, change: 2.40, changePercent: 1.53, volume: 8000000, marketCap: 290000000000, sector: 'Energy', timestamp: now),
+      StockData(symbol: 'LLY', name: 'Eli Lilly and Company', price: 798.20, change: 12.50, changePercent: 1.59, volume: 2500000, marketCap: 760000000000, sector: 'Healthcare', timestamp: now),
+      StockData(symbol: 'AVGO', name: 'Broadcom Inc.', price: 1685.40, change: 28.90, changePercent: 1.74, volume: 1800000, marketCap: 780000000000, sector: 'Technology', timestamp: now),
+      StockData(symbol: 'COST', name: 'Costco Wholesale Corporation', price: 895.60, change: 4.30, changePercent: 0.48, volume: 1200000, marketCap: 400000000000, sector: 'Consumer Staples', timestamp: now),
+    ].where((stock) => 
+        stock.symbol.toLowerCase().contains(query.toLowerCase()) ||
+        (stock.name?.toLowerCase().contains(query.toLowerCase()) ?? false))
         .toList();
   }
 
@@ -358,19 +356,26 @@ class RealStockService {
     }
   }
 
+  static double _parseChangePercent(String changePercentStr) {
+    // Remove % sign and convert to double
+    final cleanStr = changePercentStr.replaceAll('%', '');
+    return double.tryParse(cleanStr) ?? 0.0;
+  }
+
   static StockData? _getMockStockData(String symbol) {
     final mockData = _getMockSearchResults('');
     return mockData.firstWhere(
       (stock) => stock.symbol == symbol,
       orElse: () => StockData(
         symbol: symbol,
-        name: symbol,
-        price: 100.0 + (symbol.hashCode % 500),
-        change: (symbol.hashCode % 20) - 10.0,
-        changePercent: ((symbol.hashCode % 20) - 10.0) / 100,
-        volume: 1000000 + (symbol.hashCode % 50000000),
-        marketCap: 10000000000.0,
+        name: 'Unknown',
+        price: 100.0,
+        change: 0.0,
+        changePercent: 0.0,
+        volume: 1000000,
+        marketCap: 1000000000,
         sector: 'Unknown',
+        timestamp: DateTime.now(),
       ),
     );
   }

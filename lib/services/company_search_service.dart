@@ -22,8 +22,8 @@ class CompanySearchResult {
   factory CompanySearchResult.fromStockData(StockData stockData) {
     return CompanySearchResult(
       symbol: stockData.symbol,
-      name: stockData.name,
-      sector: stockData.sector,
+      name: stockData.name ?? '',
+      sector: stockData.sector ?? '',
       currentPrice: stockData.price,
       change: stockData.change,
       changePercent: stockData.changePercent,

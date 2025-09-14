@@ -4,8 +4,12 @@ import '../providers/portfolio_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/portfolio_summary_card.dart';
 import '../services/yahoo_finance_service.dart';
+import '../services/newsapi_service.dart';
 import '../models/stock_data.dart';
+import '../models/news_article.dart';
 import 'stock_detail_screen.dart';
+import 'news_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -28,11 +32,15 @@ class _HomeScreenState extends State<HomeScreen> {
   List<StockData> _stockData = [];
   bool _isLoading = true;
   String? _errorMessage;
+  
+  List<NewsArticle> _newsArticles = [];
+  bool _isLoadingNews = false;
 
   @override
   void initState() {
     super.initState();
     _loadStockData();
+    _loadNewsData();
   }
 
   Future<void> _loadStockData() async {
@@ -53,6 +61,32 @@ class _HomeScreenState extends State<HomeScreen> {
         _isLoading = false;
         _errorMessage = 'Failed to load stock data: $e';
       });
+    }
+  }
+
+  Future<void> _loadNewsData() async {
+    try {
+      if (mounted) {
+        setState(() {
+          _isLoadingNews = true;
+        });
+      }
+
+      final newsArticles = await NewsApiService.getCoreStocksNews(limit: 3);
+      
+      if (mounted) {
+        setState(() {
+          _newsArticles = newsArticles;
+          _isLoadingNews = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingNews = false;
+        });
+      }
+      print('Failed to load news data: $e');
     }
   }
 
@@ -233,7 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const PortfolioSummaryCard(),
             const SizedBox(height: 20),
 
-            // News Section Placeholder
+            // Market News Section
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(20.0),
@@ -252,26 +286,67 @@ class _HomeScreenState extends State<HomeScreen> {
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const NewsScreen(),
+                              ),
+                            );
+                          },
+                          child: const Text('View All'),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _buildNewsPlaceholder(context, 'Fed Signals Rate Cut Possibility', 'Learn how interest rate changes affect tech stocks like Apple and Microsoft'),
-                    const SizedBox(height: 12),
-                    _buildNewsPlaceholder(context, 'AI Regulation Updates', 'Understand the impact on NVIDIA and other AI-focused companies'),
-                    const SizedBox(height: 12),
-                    _buildNewsPlaceholder(context, 'Trade Policy Changes', 'See how tariffs might affect Tesla and Amazon\'s business models'),
+                    if (_isLoadingNews)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(20.0),
+                          child: CircularProgressIndicator(),
+                        ),
+                      )
+                    else if (_newsArticles.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surfaceVariant,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.api,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Loading News...',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      ..._newsArticles.take(2).map((article) => _buildNewsPreview(article)),
+                    const SizedBox(height: 16),
                     ElevatedButton.icon(
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Text('AI Analysis feature coming in Week 9!'),
-                            backgroundColor: Theme.of(context).colorScheme.primary,
-                            behavior: SnackBarBehavior.floating,
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const NewsScreen(),
                           ),
                         );
                       },
                       icon: const Icon(Icons.psychology),
-                      label: const Text('Analyze News Impact'),
+                      label: const Text('View News & Sentiment'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         foregroundColor: Theme.of(context).colorScheme.onPrimary,
@@ -292,6 +367,109 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Widget> _buildStockRows() {
     return _stockData.map((stock) => _buildStockRow(stock)).toList();
+  }
+
+  Widget _buildNewsPreview(NewsArticle article) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+        ),
+      ),
+      child: InkWell(
+        onTap: () async {
+          final uri = Uri.parse(article.url);
+          if (await canLaunchUrl(uri)) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          }
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    article.title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (article.tickers.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      article.tickers.first,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              article.getTruncatedSummary(120),
+              style: TextStyle(
+                fontSize: 14,
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+              ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Text(
+                  article.source,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '•',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  article.formattedDate,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                  ),
+                ),
+                const Spacer(),
+                Icon(
+                  Icons.open_in_new,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildStockRow(StockData stock) {

@@ -5,7 +5,7 @@ class ApiConfig {
   static const String alphaVantageBaseUrl = 'https://www.alphavantage.co/query';
   
   // News API Configuration  
-  static const String newsApiKey = ''; // Add your API key here
+  static const String newsApiKey = 'f345494945314a8ab2a46461ee25ccf0'; // NewsAPI key from Flask code
   static const String newsApiBaseUrl = 'https://newsapi.org/v2';
   
   // Finnhub API Configuration (Real-time WebSocket)
@@ -21,8 +21,8 @@ class ApiConfig {
   static const String yahooFinanceWebSocketUrl = 'wss://streamer.finance.yahoo.com';
   
   // Check if APIs are configured
-  static bool get isAlphaVantageConfigured => alphaVantageApiKey.isNotEmpty;
-  static bool get isNewsApiConfigured => newsApiKey.isNotEmpty;
+  static bool get isAlphaVantageConfigured => alphaVantageApiKey.isNotEmpty && alphaVantageApiKey != 'YOUR_ALPHA_VANTAGE_API_KEY';
+  static bool get isNewsApiConfigured => newsApiKey.isNotEmpty && newsApiKey != 'YOUR_NEWSAPI_KEY';
   static bool get isFinnhubConfigured => finnhubApiKey.isNotEmpty;
   static bool get isPolygonConfigured => polygonApiKey.isNotEmpty;
 }

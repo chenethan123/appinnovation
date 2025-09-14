@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import '../services/real_news_service.dart';
+import '../services/newsapi_service.dart';
+import '../models/news_article.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class NewsScreen extends StatefulWidget {
   const NewsScreen({super.key});
@@ -9,7 +11,6 @@ class NewsScreen extends StatefulWidget {
 }
 
 class _NewsScreenState extends State<NewsScreen> {
-  final RealNewsService _newsService = RealNewsService();
   List<NewsArticle> _articles = [];
   bool _isLoading = true;
 
@@ -25,7 +26,7 @@ class _NewsScreenState extends State<NewsScreen> {
     });
 
     try {
-      final articles = await _newsService.getMarketNews();
+      final articles = await NewsApiService.getCoreStocksNews(limit: 20);
       setState(() {
         _articles = articles;
         _isLoading = false;
@@ -71,10 +72,9 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   Widget _buildNewsCard(BuildContext context, NewsArticle article) {
-    Color impactColor = article.marketImpactScore > 0 ? Colors.green : Colors.red;
-    String impactText = article.marketImpactScore > 0 
-        ? '+${article.marketImpactScore.toStringAsFixed(1)}' 
-        : article.marketImpactScore.toStringAsFixed(1);
+    Color sentimentColor = article.sentimentScore > 0 ? Colors.green : 
+                          article.sentimentScore < 0 ? Colors.red : Colors.grey;
+    String sentimentText = article.sentimentLabel;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -97,13 +97,13 @@ class _NewsScreenState extends State<NewsScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: impactColor.withOpacity(0.1),
+                    color: sentimentColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    impactText,
+                    sentimentText,
                     style: TextStyle(
-                      color: impactColor,
+                      color: sentimentColor,
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
                     ),
@@ -113,81 +113,73 @@ class _NewsScreenState extends State<NewsScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              article.description,
+              article.summary,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.psychology,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'AI Market Analysis',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    article.aiImpactAnalysis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   article.source,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+                const SizedBox(width: 8),
                 Text(
-                  _formatTimeAgo(article.publishedAt),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  '•',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                   ),
                 ),
+                const SizedBox(width: 8),
+                Text(
+                  article.formattedDate,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                  ),
+                ),
+                const Spacer(),
+                if (article.tickers.isNotEmpty)
+                  ...article.tickers.map((ticker) => Container(
+                    margin: const EdgeInsets.only(left: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      ticker,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                  )),
               ],
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton.icon(
+              onPressed: () async {
+                final uri = Uri.parse(article.url);
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+              icon: const Icon(Icons.open_in_new, size: 16),
+              label: const Text('Read Full Article'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              ),
             ),
           ],
         ),
       ),
     );
-  }
-
-  String _formatTimeAgo(DateTime publishedAt) {
-    final now = DateTime.now();
-    final difference = now.difference(publishedAt);
-
-    if (difference.inDays > 0) {
-      return '${difference.inDays} day${difference.inDays == 1 ? '' : 's'} ago';
-    } else if (difference.inHours > 0) {
-      return '${difference.inHours} hour${difference.inHours == 1 ? '' : 's'} ago';
-    } else if (difference.inMinutes > 0) {
-      return '${difference.inMinutes} minute${difference.inMinutes == 1 ? '' : 's'} ago';
-    } else {
-      return 'Just now';
-    }
   }
 }

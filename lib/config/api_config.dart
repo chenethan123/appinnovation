@@ -5,7 +5,7 @@ class ApiConfig {
   static const String alphaVantageBaseUrl = 'https://www.alphavantage.co/query';
   
   // News API Configuration  
-  static const String newsApiKey = 'f345494945314a8ab2a46461ee25ccf0'; // NewsAPI key from Flask code
+  static const String newsApiKey = '2909c0aba57c4828b585bbbd3fa935be'; // NewsAPI key from Flask code
   static const String newsApiBaseUrl = 'https://newsapi.org/v2';
   
   // Finnhub API Configuration (Real-time WebSocket)

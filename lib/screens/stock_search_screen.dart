@@ -202,23 +202,26 @@ class _StockSearchScreenState extends State<StockSearchScreen> {
                                     '${stock.symbol} • ${stock.sector ?? 'Unknown'}',
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  trailing: SizedBox(
-                                    width: 120,
+                                  trailing: ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 100),
                                     child: Column(
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       crossAxisAlignment: CrossAxisAlignment.end,
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
                                           '\$${stock.price.toStringAsFixed(2)}',
                                           style: const TextStyle(fontWeight: FontWeight.bold),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                         Text(
-                                          '${stock.change >= 0 ? '+' : ''}\$${stock.change.toStringAsFixed(2)} (${stock.changePercent.toStringAsFixed(2)}%)',
+                                          '${stock.change >= 0 ? '+' : ''}\$${stock.change.toStringAsFixed(2)} (${stock.changePercent.toStringAsFixed(1)}%)',
                                           style: TextStyle(
                                             color: stock.change >= 0 ? Colors.green : Colors.red,
-                                            fontSize: 12,
+                                            fontSize: 11,
                                           ),
                                           overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
                                         ),
                                       ],
                                     ),

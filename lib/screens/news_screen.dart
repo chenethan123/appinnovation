@@ -26,7 +26,8 @@ class _NewsScreenState extends State<NewsScreen> {
     });
 
     try {
-      final articles = await NewsApiService.getCoreStocksNews(limit: 20);
+      // Use live economic news for constantly updating content
+      final articles = await NewsApiService.getLiveEconomicNews(limit: 30);
       setState(() {
         _articles = articles;
         _isLoading = false;
@@ -35,11 +36,7 @@ class _NewsScreenState extends State<NewsScreen> {
       setState(() {
         _isLoading = false;
       });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to load news: $e')),
-        );
-      }
+      print('Error loading news: $e');
     }
   }
 
@@ -72,8 +69,8 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   Widget _buildNewsCard(BuildContext context, NewsArticle article) {
-    Color sentimentColor = article.sentimentScore > 0 ? Colors.green : 
-                          article.sentimentScore < 0 ? Colors.red : Colors.grey;
+    Color sentimentColor = article.sentiment > 0 ? Colors.green : 
+                          article.sentiment < 0 ? Colors.red : Colors.grey;
     String sentimentText = article.sentimentLabel;
 
     return Card(
@@ -109,6 +106,36 @@ class _NewsScreenState extends State<NewsScreen> {
                     ),
                   ),
                 ),
+                if (article.hasImpact) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: article.impactColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: article.impactColor.withOpacity(0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          article.impactIcon,
+                          size: 14,
+                          color: article.impactColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          article.impactLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: article.impactColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 8),
@@ -162,6 +189,48 @@ class _NewsScreenState extends State<NewsScreen> {
                   )),
               ],
             ),
+            if (article.hasImpact && article.stockImpact.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: article.impactColor.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: article.impactColor.withOpacity(0.2)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.trending_up,
+                          size: 16,
+                          color: article.impactColor,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Stock Impact Indicators',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: article.impactColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      article.stockImpact,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: article.impactColor.withOpacity(0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             ElevatedButton.icon(
               onPressed: () async {

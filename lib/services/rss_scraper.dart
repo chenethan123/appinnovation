@@ -100,13 +100,13 @@ class RssScraper {
   
   Future<Article?> _parseRssItemAsync(XmlElement item, String sourceName) async {
     try {
-      return _parseRssItem(item, sourceName);
+      return await _parseRssItem(item, sourceName);
     } catch (e) {
       return null;
     }
   }
 
-  Article? _parseRssItem(XmlElement item, String sourceName) {
+  Future<Article?> _parseRssItem(XmlElement item, String sourceName) async {
     final title = item.findElements('title').first.text.trim();
     final link = item.findElements('link').first.text.trim();
     final description = item.findElements('description').firstOrNull?.text.trim() ?? '';
@@ -147,7 +147,7 @@ class RssScraper {
       keywords,
     );
 
-    return Article(
+    final article = Article(
       title: title,
       content: cleanContent,
       url: link,
@@ -157,6 +157,9 @@ class RssScraper {
       keywords: keywords,
       relevanceScore: relevanceScore,
     );
+
+    // Add impact analysis to the article
+    return await _analyzer.analyzeArticleWithImpact(article);
   }
 
   DateTime _parseRssDate(String dateString) {

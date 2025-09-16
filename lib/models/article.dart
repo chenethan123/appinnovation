@@ -1,3 +1,5 @@
+import '../utils/adaptive_impact_analyzer.dart';
+
 class Article {
   final String title;
   final String content;
@@ -8,6 +10,8 @@ class Article {
   final String? imageUrl;
   final List<String> keywords;
   final double relevanceScore;
+  final ImpactAnalysis? impactAnalysis;
+  final String? summary;
 
   Article({
     required this.title,
@@ -19,6 +23,8 @@ class Article {
     this.imageUrl,
     this.keywords = const [],
     this.relevanceScore = 0.0,
+    this.impactAnalysis,
+    this.summary,
   });
 
   Map<String, dynamic> toJson() {
@@ -32,6 +38,8 @@ class Article {
       'imageUrl': imageUrl,
       'keywords': keywords,
       'relevanceScore': relevanceScore,
+      'impactAnalysis': impactAnalysis?.toJson(),
+      'summary': summary,
     };
   }
 
@@ -46,6 +54,25 @@ class Article {
       imageUrl: json['imageUrl'],
       keywords: List<String>.from(json['keywords'] ?? []),
       relevanceScore: (json['relevanceScore'] ?? 0.0).toDouble(),
+      impactAnalysis: json['impactAnalysis'] != null 
+          ? ImpactAnalysis(
+              impactLevel: ImpactLevel.values.firstWhere(
+                (e) => e.toString().split('.').last == json['impactAnalysis']['impactLevel'],
+                orElse: () => ImpactLevel.low,
+              ),
+              sentiment: SentimentType.values.firstWhere(
+                (e) => e.toString().split('.').last == json['impactAnalysis']['sentiment'],
+                orElse: () => SentimentType.neutral,
+              ),
+              confidenceScore: (json['impactAnalysis']['confidenceScore'] ?? 0.0).toDouble(),
+              affectedStocks: List<String>.from(json['impactAnalysis']['affectedStocks'] ?? []),
+              reasoning: json['impactAnalysis']['reasoning'] ?? '',
+              stockImpactScores: Map<String, double>.from(
+                json['impactAnalysis']['stockImpactScores'] ?? {}
+              ),
+            )
+          : null,
+      summary: json['summary'],
     );
   }
 

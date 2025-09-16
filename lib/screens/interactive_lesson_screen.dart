@@ -143,9 +143,8 @@ class _InteractiveLessonScreenState extends State<InteractiveLessonScreen> {
               const SizedBox(height: 20),
               
               // Answer options
-              Flexible(
+              Expanded(
                 child: ListView.builder(
-                  shrinkWrap: true,
                   itemCount: currentQuestion.options.length,
                   itemBuilder: (context, index) {
                     final isSelected = _selectedAnswers[_currentQuestionIndex] == index;
@@ -187,6 +186,7 @@ class _InteractiveLessonScreenState extends State<InteractiveLessonScreen> {
                           ),
                           overflow: TextOverflow.visible,
                           softWrap: true,
+                          maxLines: null,
                         ),
                         trailing: showResult && isCorrect
                             ? const Icon(Icons.check_circle, color: Colors.green)
@@ -229,10 +229,13 @@ class _InteractiveLessonScreenState extends State<InteractiveLessonScreen> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          currentQuestion.explanation,
-                          softWrap: true,
-                          overflow: TextOverflow.visible,
+                        Flexible(
+                          child: Text(
+                            currentQuestion.explanation,
+                            softWrap: true,
+                            overflow: TextOverflow.visible,
+                            maxLines: null,
+                          ),
                         ),
                       ],
                     ),
@@ -241,9 +244,11 @@ class _InteractiveLessonScreenState extends State<InteractiveLessonScreen> {
               ],
               
               // Navigation buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
                   ElevatedButton(
                     onPressed: _currentQuestionIndex > 0 ? _previousQuestion : null,
                     child: const Text('Previous'),
@@ -257,7 +262,8 @@ class _InteractiveLessonScreenState extends State<InteractiveLessonScreen> {
                             : 'Next Question',
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

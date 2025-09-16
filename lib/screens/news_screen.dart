@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../services/newsapi_service.dart';
-import '../models/news_article.dart';
+import '../services/article_scraper_service.dart';
+import '../models/article.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class NewsScreen extends StatefulWidget {
@@ -11,7 +11,7 @@ class NewsScreen extends StatefulWidget {
 }
 
 class _NewsScreenState extends State<NewsScreen> {
-  List<NewsArticle> _articles = [];
+  List<Article> _articles = [];
   bool _isLoading = true;
 
   @override
@@ -26,8 +26,11 @@ class _NewsScreenState extends State<NewsScreen> {
     });
 
     try {
-      // Use live economic news for constantly updating content
-      final articles = await NewsApiService.getLiveEconomicNews(limit: 30);
+      // Use Article Scraper for high-relevance financial news
+      final articles = await ArticleScraperService.getHighRelevanceArticles(
+        minScore: 0.4,
+        maxArticles: 30,
+      );
       setState(() {
         _articles = articles;
         _isLoading = false;
@@ -68,10 +71,17 @@ class _NewsScreenState extends State<NewsScreen> {
     );
   }
 
-  Widget _buildNewsCard(BuildContext context, NewsArticle article) {
-    Color sentimentColor = article.sentiment > 0 ? Colors.green : 
-                          article.sentiment < 0 ? Colors.red : Colors.grey;
-    String sentimentText = article.sentimentLabel;
+  String _getRelevanceLabel(double score) {
+    if (score >= 0.8) return 'High';
+    if (score >= 0.6) return 'Medium';
+    if (score >= 0.4) return 'Low';
+    return 'Minimal';
+  }
+
+  Widget _buildNewsCard(BuildContext context, Article article) {
+    Color relevanceColor = article.relevanceScore >= 0.7 ? Colors.green : 
+                          article.relevanceScore >= 0.5 ? Colors.orange : Colors.grey;
+    String relevanceText = _getRelevanceLabel(article.relevanceScore);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -94,42 +104,42 @@ class _NewsScreenState extends State<NewsScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: sentimentColor.withOpacity(0.1),
+                    color: relevanceColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    sentimentText,
+                    relevanceText,
                     style: TextStyle(
-                      color: sentimentColor,
+                      color: relevanceColor,
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
                     ),
                   ),
                 ),
-                if (article.hasImpact) ...[
+                if (article.keywords.isNotEmpty) ...[
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: article.impactColor.withOpacity(0.1),
+                      color: Colors.blue.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: article.impactColor.withOpacity(0.3)),
+                      border: Border.all(color: Colors.blue.withOpacity(0.3)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          article.impactIcon,
+                          Icons.label,
                           size: 14,
-                          color: article.impactColor,
+                          color: Colors.blue,
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          article.impactLabel,
+                          '${article.keywords.length} tags',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: article.impactColor,
+                            color: Colors.blue,
                           ),
                         ),
                       ],
@@ -140,7 +150,7 @@ class _NewsScreenState extends State<NewsScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              article.summary,
+              article.content.length > 200 ? '${article.content.substring(0, 200)}...' : article.content,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 12),
@@ -163,15 +173,15 @@ class _NewsScreenState extends State<NewsScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  article.formattedDate,
+                  '${article.publishedAt.month}/${article.publishedAt.day}/${article.publishedAt.year}',
                   style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                   ),
                 ),
                 const Spacer(),
-                if (article.tickers.isNotEmpty)
-                  ...article.tickers.map((ticker) => Container(
+                if (article.keywords.isNotEmpty)
+                  ...article.keywords.take(3).map((keyword) => Container(
                     margin: const EdgeInsets.only(left: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
@@ -179,7 +189,7 @@ class _NewsScreenState extends State<NewsScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      ticker,
+                      keyword,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
@@ -189,14 +199,14 @@ class _NewsScreenState extends State<NewsScreen> {
                   )),
               ],
             ),
-            if (article.hasImpact && article.stockImpact.isNotEmpty) ...[
+            if (article.keywords.length > 3) ...[
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: article.impactColor.withOpacity(0.05),
+                  color: Colors.blue.withOpacity(0.05),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: article.impactColor.withOpacity(0.2)),
+                  border: Border.all(color: Colors.blue.withOpacity(0.2)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,27 +214,27 @@ class _NewsScreenState extends State<NewsScreen> {
                     Row(
                       children: [
                         Icon(
-                          Icons.trending_up,
+                          Icons.label_outline,
                           size: 16,
-                          color: article.impactColor,
+                          color: Colors.blue,
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'Stock Impact Indicators',
+                          'Additional Keywords',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: article.impactColor,
+                            color: Colors.blue,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      article.stockImpact,
+                      article.keywords.skip(3).join(', '),
                       style: TextStyle(
                         fontSize: 11,
-                        color: article.impactColor.withOpacity(0.8),
+                        color: Colors.blue.withOpacity(0.8),
                       ),
                     ),
                   ],

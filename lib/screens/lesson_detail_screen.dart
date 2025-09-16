@@ -59,7 +59,7 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Progress: ${_currentPage + 1}/${widget.lesson.content.length + 1}',
+                      'Progress: ${_currentPage + 1}/3',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -84,7 +84,7 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                 ),
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
-                  value: (_currentPage + 1) / (widget.lesson.content.length + 1),
+                  value: (_currentPage + 1) / 3,
                   backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
                 ),
               ],
@@ -129,7 +129,7 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                   child: const Text('Previous'),
                 ),
                 ElevatedButton(
-                  onPressed: _currentPage < widget.lesson.content.length
+                  onPressed: _currentPage < 2
                       ? () {
                           _pageController.nextPage(
                             duration: const Duration(milliseconds: 300),
@@ -137,7 +137,7 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                           );
                         }
                       : () => Navigator.pop(context),
-                  child: Text(_currentPage < widget.lesson.content.length ? 'Next' : 'Complete'),
+                  child: Text(_currentPage < 2 ? 'Next' : 'Complete'),
                 ),
               ],
             ),
@@ -148,7 +148,7 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
   }
 
   Widget _buildIntroPage() {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -261,7 +261,7 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
   }
 
   Widget _buildContentPage(String content) {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,6 +278,8 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 height: 1.6,
               ),
+              softWrap: true,
+              overflow: TextOverflow.visible,
             ),
           ),
         ],
@@ -286,7 +288,7 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
   }
 
   Widget _buildSummaryPage() {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

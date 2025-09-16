@@ -4,9 +4,9 @@ import '../providers/portfolio_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/portfolio_summary_card.dart';
 import '../services/yahoo_finance_service.dart';
-import '../services/newsapi_service.dart';
+import '../services/article_scraper_service.dart';
+import '../models/article.dart';
 import '../models/stock_data.dart';
-import '../models/news_article.dart';
 import 'stock_detail_screen.dart';
 import 'news_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,7 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   
-  List<NewsArticle> _newsArticles = [];
+  List<Article> _newsArticles = [];
   bool _isLoadingNews = false;
 
   @override
@@ -71,7 +71,10 @@ class _HomeScreenState extends State<HomeScreen> {
       });
 
       // Get fresh live economic news instead of just core stocks
-      final newsData = await NewsApiService.getLiveEconomicNews(limit: 15);
+      final newsData = await ArticleScraperService.getHighRelevanceArticles(
+        minScore: 0.4,
+        maxArticles: 15,
+      );
       
       if (mounted) {
         setState(() {
@@ -333,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       )
                     else
-                      ..._newsArticles.take(2).map((article) => _buildNewsPreview(article)),
+                      ..._newsArticles.take(2).map((article) => _buildNewsPreview(context, article)),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
                       onPressed: () {
@@ -368,7 +371,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return _stockData.map((stock) => _buildStockRow(stock)).toList();
   }
 
-  Widget _buildNewsPreview(NewsArticle article) {
+  Widget _buildNewsPreview(BuildContext context, Article article) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -383,120 +386,25 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      article.title,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (article.tickers.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        article.tickers.first,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onPrimaryContainer,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
               Text(
-                article.truncatedSummary,
-                style: Theme.of(context).textTheme.bodySmall,
+                article.title,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Text(
-                    article.source,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '•',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    article.formattedDate,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (article.hasImpact) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: article.impactColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: article.impactColor.withOpacity(0.3)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            article.impactIcon,
-                            size: 12,
-                            color: article.impactColor,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            article.impactLabel,
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: article.impactColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              if (article.hasImpact && article.stockImpact.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: article.impactColor.withOpacity(0.05),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    article.stockImpact,
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: article.impactColor.withOpacity(0.8),
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+              const SizedBox(height: 4),
+              Text(
+                article.content.length > 100 ? '${article.content.substring(0, 100)}...' : article.content,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey[600],
                 ),
-              ],
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),
@@ -595,122 +503,5 @@ class _HomeScreenState extends State<HomeScreen> {
       orElse: () => {'name': symbol},
     );
     return company['name']!;
-  }
-
-  Widget _buildStaticTickerRow(BuildContext context, String symbol, String name) {
-    // Static mock data for now - will connect to API in Week 3
-    final mockPrices = {
-      'AAPL': {'price': 189.50, 'change': 2.30, 'changePercent': 1.23},
-      'MSFT': {'price': 415.20, 'change': -1.80, 'changePercent': -0.43},
-      'AMZN': {'price': 145.80, 'change': 3.20, 'changePercent': 2.24},
-      'TSLA': {'price': 248.50, 'change': -5.60, 'changePercent': -2.20},
-      'NVDA': {'price': 125.30, 'change': 4.70, 'changePercent': 3.90},
-      'SPY': {'price': 445.60, 'change': 1.20, 'changePercent': 0.27},
-    };
-
-    final data = mockPrices[symbol]!;
-    final isPositive = data['change']! >= 0;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: Text(
-                symbol.substring(0, 2),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  symbol,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '\$${data['price']!.toStringAsFixed(2)}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isPositive ? Icons.arrow_upward : Icons.arrow_downward,
-                    size: 12,
-                    color: isPositive ? Colors.green : Colors.red,
-                  ),
-                  Text(
-                    '${isPositive ? '+' : ''}${data['changePercent']!.toStringAsFixed(2)}%',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isPositive ? Colors.green : Colors.red,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNewsPlaceholder(BuildContext context, String headline, String description) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            headline,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            description,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey.shade600,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

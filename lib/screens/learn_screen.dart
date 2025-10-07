@@ -51,8 +51,14 @@ class LearnScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    title: Text(lesson.title),
-                    subtitle: Text('${lesson.quizQuestions.length} questions • ${lesson.estimatedTimeMinutes} min'),
+                    title: Text(
+                      lesson.title,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      '${lesson.quizQuestions.length} questions • ${lesson.estimatedTimeMinutes} min',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     trailing: const Icon(Icons.play_arrow),
                     onTap: () {
                       Navigator.push(
@@ -173,7 +179,9 @@ class LearnScreen extends StatelessWidget {
           children: [
             Text(lesson.description),
             const SizedBox(height: 4),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -190,18 +198,22 @@ class LearnScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.access_time,
-                  size: 14,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${lesson.estimatedTimeMinutes} min',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.access_time,
+                      size: 14,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${lesson.estimatedTimeMinutes} min',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

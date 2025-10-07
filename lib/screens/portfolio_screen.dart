@@ -42,23 +42,29 @@ class PortfolioScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildStatColumn(
-                              context,
-                              'Total Value',
-                              NumberFormat.currency(symbol: '\$').format(portfolio.totalPortfolioValue),
-                              Colors.blue,
+                            Expanded(
+                              child: _buildStatColumn(
+                                context,
+                                'Total Value',
+                                NumberFormat.currency(symbol: '\$').format(portfolio.totalPortfolioValue),
+                                Colors.blue,
+                              ),
                             ),
-                            _buildStatColumn(
-                              context,
-                              'Cash Balance',
-                              NumberFormat.currency(symbol: '\$').format(portfolio.balance),
-                              Colors.green,
+                            Expanded(
+                              child: _buildStatColumn(
+                                context,
+                                'Cash Balance',
+                                NumberFormat.currency(symbol: '\$').format(portfolio.balance),
+                                Colors.green,
+                              ),
                             ),
-                            _buildStatColumn(
-                              context,
-                              'Gain/Loss',
-                              '${portfolio.totalGainLoss >= 0 ? '+' : ''}\$${portfolio.totalGainLoss.toStringAsFixed(2)}',
-                              portfolio.totalGainLoss >= 0 ? Colors.green : Colors.red,
+                            Expanded(
+                              child: _buildStatColumn(
+                                context,
+                                'Gain/Loss',
+                                '${portfolio.totalGainLoss >= 0 ? '+' : ''}\$${portfolio.totalGainLoss.toStringAsFixed(2)}',
+                                portfolio.totalGainLoss >= 0 ? Colors.green : Colors.red,
+                              ),
                             ),
                           ],
                         ),
@@ -173,35 +179,43 @@ class PortfolioScreen extends StatelessWidget {
           position.name,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        subtitle: Text('${position.shares} shares @ \$${position.avgPrice.toStringAsFixed(2)}'),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            RealtimePriceWidget(
-              symbol: position.symbol,
-              showSymbol: false,
-              priceStyle: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
+        subtitle: Text(
+          '${position.shares} shares @ \$${position.avgPrice.toStringAsFixed(2)}',
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: SizedBox(
+          width: 120,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              RealtimePriceWidget(
+                symbol: position.symbol,
+                showSymbol: false,
+                priceStyle: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+                changeStyle: const TextStyle(fontSize: 12),
               ),
-              changeStyle: const TextStyle(fontSize: 12),
-            ),
-            Text(
-              '${position.shares} shares',
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              Text(
+                '${position.shares} shares',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-            Text(
-              '${isPositive ? '+' : ''}\$${position.gainLoss.toStringAsFixed(2)} (${position.gainLossPercent.toStringAsFixed(1)}%)',
-              style: TextStyle(
-                color: isPositive ? Colors.green : Colors.red,
-                fontSize: 12,
+              Text(
+                '${isPositive ? '+' : ''}\$${position.gainLoss.toStringAsFixed(2)} (${position.gainLossPercent.toStringAsFixed(1)}%)',
+                style: TextStyle(
+                  color: isPositive ? Colors.green : Colors.red,
+                  fontSize: 12,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         onTap: () => _showStockDetails(context, position),
       ),

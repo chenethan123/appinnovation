@@ -219,25 +219,33 @@ class PredictionsScreen extends StatelessWidget {
           name,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        subtitle: Text('Current: \$${price.toStringAsFixed(2)}'),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              '${isPositive ? '+' : ''}\$${changePercent.toStringAsFixed(2)} (${changePercent.toStringAsFixed(1)}%)',
-              style: TextStyle(
-                color: isPositive ? Colors.green : Colors.red,
-                fontSize: 12,
+        subtitle: Text(
+          'Current: \$${price.toStringAsFixed(2)}',
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: SizedBox(
+          width: 120,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${isPositive ? '+' : ''}\$${changePercent.toStringAsFixed(2)} (${changePercent.toStringAsFixed(1)}%)',
+                style: TextStyle(
+                  color: isPositive ? Colors.green : Colors.red,
+                  fontSize: 12,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-            Text(
-              '7-day prediction',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              Text(
+                '7-day prediction',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

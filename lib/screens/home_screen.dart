@@ -19,14 +19,13 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Core 6 tickers for MVP
+  // Core 5 tickers for MVP - matches YahooFinanceService.coreTickers
   static const List<Map<String, String>> coreTickers = [
     {'symbol': 'AAPL', 'name': 'Apple Inc.'},
     {'symbol': 'MSFT', 'name': 'Microsoft'},
     {'symbol': 'AMZN', 'name': 'Amazon'},
     {'symbol': 'TSLA', 'name': 'Tesla'},
     {'symbol': 'NVDA', 'name': 'NVIDIA'},
-    {'symbol': 'SPY', 'name': 'S&P 500 ETF'},
   ];
 
   List<StockData> _stockData = [];
@@ -280,15 +279,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Icon(Icons.newspaper, color: Theme.of(context).primaryColor),
                         const SizedBox(width: 8),
-                        Text(
-                          'Market News & Analysis',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.onSurface,
+                        Expanded(
+                          child: Text(
+                            'Market News & Analysis',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const Spacer(),
                         TextButton(
                           onPressed: () {
                             Navigator.push(
@@ -338,22 +339,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     else
                       ..._newsArticles.take(2).map((article) => _buildNewsPreview(context, article)),
                     const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const NewsScreen(),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const NewsScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.psychology),
+                        label: const Text('View News & Sentiment'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.psychology),
-                      label: const Text('View News & Sentiment'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                     ),
@@ -462,32 +466,40 @@ class _HomeScreenState extends State<HomeScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  '\$${stock.price.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface,
+                Flexible(
+                  child: Text(
+                    '\$${stock.price.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isPositive ? Icons.trending_up : Icons.trending_down,
-                      size: 16,
-                      color: isPositive ? Colors.green : Colors.red,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${isPositive ? '+' : ''}\$${stock.change.toStringAsFixed(2)} (${stock.changePercent.toStringAsFixed(2)}%)',
-                      style: TextStyle(
-                        fontSize: 12,
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isPositive ? Icons.trending_up : Icons.trending_down,
+                        size: 16,
                         color: isPositive ? Colors.green : Colors.red,
-                        fontWeight: FontWeight.w500,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          '${isPositive ? '+' : ''}\$${stock.change.toStringAsFixed(2)} (${stock.changePercent.toStringAsFixed(2)}%)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isPositive ? Colors.green : Colors.red,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

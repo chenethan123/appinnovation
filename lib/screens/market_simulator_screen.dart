@@ -397,42 +397,56 @@ class _MarketSimulatorScreenState extends State<MarketSimulatorScreen> {
         title: Row(
           children: [
             Expanded(
+              flex: 2,
               child: Text(
                 companyName,
                 style: const TextStyle(fontWeight: FontWeight.bold),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (realTimeData != null) ...[
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '\$${realTimeData.price.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+            if (realTimeData != null)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '\$${realTimeData.price.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  Text(
-                    '${realTimeData.change >= 0 ? '+' : ''}${realTimeData.change.toStringAsFixed(2)}',
-                    style: TextStyle(
-                      color: realTimeData.change >= 0 ? Colors.green : Colors.red,
-                      fontSize: 12,
+                    Text(
+                      '${realTimeData.change >= 0 ? '+' : ''}${realTimeData.change.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        color: realTimeData.change >= 0 ? Colors.green : Colors.red,
+                        fontSize: 12,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ],
           ],
         ),
-        subtitle: Text(_getImpactReason(symbol)),
-        trailing: Text(
-          '${isPositive ? '+' : ''}${prediction.toStringAsFixed(1)}%',
-          style: TextStyle(
-            color: isPositive ? Colors.green : Colors.red,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
+        subtitle: Text(
+          _getImpactReason(symbol),
+          overflow: TextOverflow.ellipsis,
+          maxLines: 2,
+        ),
+        trailing: SizedBox(
+          width: 60,
+          child: Text(
+            '${isPositive ? '+' : ''}${prediction.toStringAsFixed(1)}%',
+            style: TextStyle(
+              color: isPositive ? Colors.green : Colors.red,
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+            textAlign: TextAlign.end,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ),
